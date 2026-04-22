@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GenCAD 3D Digitization</title>
+
+    <!-- Fontshare Fonts -->
+    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ===========================================
+           CSS CUSTOM PROPERTIES (THEME: NEON CYBER)
+           =========================================== */
+        :root {
+            --bg-primary: #0a0f1c;
+            --bg-secondary: #111827;
+            --text-primary: #ffffff;
+            --text-secondary: #9ca3af;
+            --accent-cyan: #00ffcc;
+            --accent-magenta: #ff00aa;
+            --accent-blue: #3b82f6;
+            
+            --font-display: "Clash Display", sans-serif;
+            --font-body: "Satoshi", sans-serif;
+            
+            --title-size: clamp(2.5rem, 6vw, 5rem);
+            --subtitle-size: clamp(1rem, 2vw, 1.5rem);
+            --h2-size: clamp(2rem, 4vw, 3.5rem);
+            --body-size: clamp(1rem, 1.5vw, 1.25rem);
+            
+            --slide-padding: clamp(2rem, 5vw, 6rem);
+            --content-gap: clamp(1.5rem, 3vw, 3rem);
+            
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --duration-normal: 0.8s;
+        }
+
+        /* ===========================================
+           BASE STYLES & VIEWPORT FITTING
+           =========================================== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: var(--font-body);
+        }
+        
+        html {
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+        
+        h1, h2, h3 {
+            font-family: var(--font-display);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: 0.02em;
+        }
+
+        p, li { line-height: 1.6; }
+
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            scroll-snap-align: start;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .slide-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            max-height: 100%;
+            padding: var(--slide-padding);
+            z-index: 2;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Background Effects */
+        .grid-bg {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image:
+                linear-gradient(rgba(0, 255, 204, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 204, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.3;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        .glow-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: var(--accent-cyan); }
+        .glow-2 { bottom: -10%; right: -10%; width: 40vw; height: 40vw; background: var(--accent-magenta); }
+
+        /* ===========================================
+           TYPOGRAPHY & COMPONENTS
+           =========================================== */
+        .text-cyan { color: var(--accent-cyan); }
+        .text-magenta { color: var(--accent-magenta); }
+        
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 1rem;
+            border: 1px solid var(--accent-cyan);
+            border-radius: 100px;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+            background: rgba(0, 255, 204, 0.1);
+        }
+
+        .algo-card {
+            background: rgba(17, 24, 39, 0.7);
+            border-left: 4px solid var(--accent-cyan);
+            padding: 1.5rem 2rem;
+            border-radius: 0 8px 8px 0;
+            backdrop-filter: blur(10px);
+            margin-top: 1rem;
+        }
+
+        .algo-card h3 {
+            font-size: clamp(1.2rem, 2vw, 1.8rem);
+            margin-bottom: 0.5rem;
+            color: var(--accent-cyan);
+        }
+
+        .split-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .bullet-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .bullet-list li {
+            position: relative;
+            padding-left: 2rem;
+            font-size: var(--body-size);
+        }
+        
+        .bullet-list li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--accent-magenta);
+            font-weight: bold;
+        }
+
+        .slide-image {
+            max-width: 100%;
+            max-height: min(60vh, 500px);
+            object-fit: contain;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 204, 0.2);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 255, 204, 0.1);
+            background: #000;
+        }
+
+        /* ===========================================
+           ANIMATIONS
+           =========================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-out-expo);
+        }
+        
+        .reveal-right {
+            opacity: 0;
+            transform: translateX(40px);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-out-expo);
+        }
+
+        .slide.visible .reveal,
+        .slide.visible .reveal-right {
+            opacity: 1;
+            transform: translate(0, 0);
+        }
+
+        .delay-1 { transition-delay: 0.1s; }
+        .delay-2 { transition-delay: 0.2s; }
+        .delay-3 { transition-delay: 0.3s; }
+        .delay-4 { transition-delay: 0.4s; }
+
+        /* Navigation */
+        .nav-dots {
+            position: fixed;
+            right: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            z-index: 100;
+        }
+        
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .dot.active {
+            background: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+            transform: scale(1.5);
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0; left: 0;
+            height: 3px;
+            background: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+            z-index: 100;
+            transition: width 0.2s ease;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+    <nav class="nav-dots" id="navDots"></nav>
+
+    <!-- Slide 1: Title -->
+    <section class="slide">
+        <div class="grid-bg"></div>
+        <div class="glow-orb glow-1"></div>
+        <div class="slide-content" style="align-items: center; text-align: center;">
+            <div class="badge reveal">AECOM Data Science</div>
+            <h1 class="reveal delay-1" style="font-size: var(--title-size); margin-bottom: 1rem;">
+                GenCAD <br/>
+                <span class="text-cyan">Intelligent 3D Digitization</span>
+            </h1>
+            <p class="reveal delay-2" style="font-size: var(--subtitle-size); color: var(--text-secondary); max-width: 800px;">
+                从 2D 工程图纸到 3D 管道网络的自动化提取：<br/>自动解析几何、拓扑结构与高程数据。
+            </p>
+        </div>
+    </section>
+
+    <!-- Slide 2: Pipeline Overview -->
+    <section class="slide">
+        <div class="grid-bg"></div>
+        <div class="slide-content split-layout">
+            <div>
+                <h2 class="reveal text-cyan" style="font-size: var(--h2-size); margin-bottom: 2rem;">流水线概览</h2>
+                <p class="reveal delay-1" style="margin-bottom: 2rem;">将非结构化的图像数据与工程地形模型结合，全自动重构管网的数字孪生模型。</p>
+            </div>
+            <div class="reveal-right delay-2">
+                <div class="algo-card" style="margin-bottom: 1.5rem; border-color: var(--accent-magenta);">
+                    <h3>📥 输入 (Inputs)</h3>
+                    <ul class="bullet-list" style="margin-top: 1rem; gap: 0.5rem;">
+                        <li>2D 平面工程图纸 (PNG/JPG)</li>
+                        <li>地形数据模型 (Terrain MESH.dxf)</li>
+                    </ul>
+                </div>
+                <div class="algo-card">
+                    <h3>📤 输出 (Outputs)</h3>
+                    <ul class="bullet-list" style="margin-top: 1rem; gap: 0.5rem;">
+                        <li>带真实高程的 3D DXF 管网</li>
+                        <li>节点与管道的拓扑连通性 CSV</li>
+                        <li>坡度计算与 3D 渲染视图</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 3: Phase 1 -->
+    <section class="slide">
+        <div class="grid-bg"></div>
+        <div class="slide-content">
+            <div class="badge reveal">Phase 1</div>
+            <h2 class="reveal delay-1" style="font-size: var(--h2-size); margin-bottom: 2rem;">特征隔离 <span style="font-size: 0.5em; color: var(--text-secondary);">Feature Isolation</span></h2>
+            
+            <p class="reveal delay-2" style="max-width: 800px; margin-bottom: 2rem;">在嘈杂的工程图纸中，精准提取目标管道与节点，滤除背景网格、文字标注和无关线框。</p>
+            
+            <div class="reveal delay-3 algo-card">
+                <h3>核心算法 (Core Algorithms)</h3>
+                <ul class="bullet-list" style="margin-top: 1.5rem;">
+                    <li><span class="text-cyan">HSV Color Masking</span> 色彩空间过滤：通过动态阈值隔离特定的管道和节点颜色。</li>
+                    <li><span class="text-magenta">Zhang-Suen Thinning</span> 骨架提取：利用形态学细化算法，将粗线条压缩为单像素宽度的中心线。</li>
+                    <li><span class="text-cyan">Connected Component Analysis</span> 连通域噪声过滤：计算像素面积，自动剔除离散的噪点。</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 4: Phase 2 -->
+    <section class="slide">
+        <div class="glow-orb glow-2" style="opacity: 0.2;"></div>
+        <div class="slide-content">
+            <div class="badge reveal">Phase 2</div>
+            <h2 class="reveal delay-1" style="font-size: var(--h2-size); margin-bottom: 2rem;">矢量化解析 <span style="font-size: 0.5em; color: var(--text-secondary);">Vectorization</span></h2>
+            
+            <p class="reveal delay-2" style="max-width: 800px; margin-bottom: 2rem;">将像素级别的骨架图转化为精确的数学几何图元（线段、圆心）。</p>
+            
+            <div class="reveal delay-3 algo-card">
+                <h3>核心算法 (Core Algorithms)</h3>
+                <ul class="bullet-list" style="margin-top: 1.5rem;">
+                    <li><span class="text-cyan">Probabilistic Hough Transform</span> 概率霍夫线段提取：识别共线像素，生成具有起点和终点坐标的线段实体。</li>
+                    <li><span class="text-magenta">Collinear Grouping</span> 共线合并聚类：基于角度和距离阈值，拼接断裂的线段，还原长直管道。</li>
+                    <li><span class="text-cyan">Minimum Enclosing Circle</span> 最小外接圆提取：通过轮廓检测识别节点，并计算其圆心坐标与半径。</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 5: Phase 3 -->
+    <section class="slide">
+        <div class="grid-bg"></div>
+        <div class="slide-content">
+            <div class="badge reveal">Phase 3</div>
+            <h2 class="reveal delay-1" style="font-size: var(--h2-size); margin-bottom: 2rem;">拓扑网络构建 <span style="font-size: 0.5em; color: var(--text-secondary);">Topological Network</span></h2>
+            
+            <p class="reveal delay-2" style="max-width: 800px; margin-bottom: 2rem;">理解管网的逻辑结构，确定“哪根管子连着哪个井”，建立水力学计算所需的基础图结构。</p>
+            
+            <div class="reveal delay-3 algo-card">
+                <h3>核心算法 (Core Algorithms)</h3>
+                <ul class="bullet-list" style="margin-top: 1.5rem;">
+                    <li><span class="text-cyan">K-D Tree / Radius Nearest Neighbors</span> 空间索引与节点捕捉：通过 K 维树加速空间查询，将悬空的线段端点吸附 (Snap) 到最近的节点中心。</li>
+                    <li><span class="text-magenta">Graph Traversal</span> 图遍历结构：将吸附后的数据转换为有向/无向图结构，自动生成包含 From-Node 和 To-Node 的连通矩阵。</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 6: Phase 4 -->
+    <section class="slide">
+        <div class="glow-orb glow-1" style="opacity: 0.15;"></div>
+        <div class="slide-content">
+            <div class="badge reveal">Phase 4</div>
+            <h2 class="reveal delay-1" style="font-size: var(--h2-size); margin-bottom: 2rem;">3D 地形融合 <span style="font-size: 0.5em; color: var(--text-secondary);">3D Terrain Integration</span></h2>
+            
+            <p class="reveal delay-2" style="max-width: 800px; margin-bottom: 2rem;">结合 Civil 3D 导出的地形数据，将原本处于平面 (Z=0) 的图纸网络提升至三维空间。</p>
+            
+            <div class="reveal delay-3 algo-card">
+                <h3>核心算法 (Core Algorithms)</h3>
+                <ul class="bullet-list" style="margin-top: 1.5rem;">
+                    <li><span class="text-cyan">Delaunay Triangulation</span> 三角网构建：解析 DXF 中的 PolyFace Mesh 或 3DFACE 实体，生成地形表面的 TIN (不规则三角网) 模型。</li>
+                    <li><span class="text-magenta">Linear Barycentric Interpolation</span> 重心坐标线性插值：将 2D 节点的 (X, Y) 坐标垂直投影到 TIN 表面，精确计算出每个点的 Z 轴高程。</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 7: Visualization - Top -->
+    <section class="slide">
+        <div class="slide-content" style="align-items: center; text-align: center;">
+            <div class="badge reveal">Phase 5 - Analytics</div>
+            <h2 class="reveal delay-1" style="margin-bottom: 2rem;">3D 管网渲染：俯视图 (Top View)</h2>
+            <img class="reveal delay-2 slide-image" src="terrain_test/Plan_3D_viz_top.png" alt="Top View" onerror="this.src='https://via.placeholder.com/1200x600/111827/00ffcc?text=Run+Pipeline+To+Generate+Image'"/>
+            <p class="reveal delay-3" style="margin-top: 1.5rem; color: var(--text-secondary);">结合地形底图，通过颜色梯度展示管道坡度（红色陡坡，绿色平缓）</p>
+        </div>
+    </section>
+
+    <!-- Slide 8: Visualization - Perspective -->
+    <section class="slide">
+        <div class="slide-content" style="align-items: center; text-align: center;">
+            <div class="badge reveal">Phase 5 - Analytics</div>
+            <h2 class="reveal delay-1" style="margin-bottom: 2rem;">3D 管网渲染：透视图 (Perspective)</h2>
+            <img class="reveal delay-2 slide-image" src="terrain_test/Plan_3D_viz.png" alt="Perspective View" onerror="this.src='https://via.placeholder.com/1200x600/111827/00ffcc?text=Run+Pipeline+To+Generate+Image'"/>
+            <p class="reveal delay-3" style="margin-top: 1.5rem; color: var(--text-secondary);">管道随地势高低起伏，精准还原地下管网的空间分布特征。</p>
+        </div>
+    </section>
+
+    <!-- Slide 9: Visualization - Side -->
+    <section class="slide">
+        <div class="slide-content" style="align-items: center; text-align: center;">
+            <div class="badge reveal">Phase 5 - Analytics</div>
+            <h2 class="reveal delay-1" style="margin-bottom: 2rem;">3D 管网渲染：侧剖面 (Side Profile)</h2>
+            <img class="reveal delay-2 slide-image" src="terrain_test/Plan_3D_viz_side.png" alt="Side View" onerror="this.src='https://via.placeholder.com/1200x600/111827/00ffcc?text=Run+Pipeline+To+Generate+Image'"/>
+            <p class="reveal delay-3" style="margin-top: 1.5rem; color: var(--text-secondary);">从高处向低处重力排水的纵断面高程校验。</p>
+        </div>
+    </section>
+
+    <script>
+        /* ===========================================
+           SLIDE PRESENTATION CONTROLLER
+           =========================================== */
+        class SlidePresentation {
+            constructor() {
+                this.slides = document.querySelectorAll(".slide");
+                this.currentSlide = 0;
+                this.isScrolling = false;
+                
+                this.setupIntersectionObserver();
+                this.setupKeyboardNav();
+                this.setupWheelNav();
+                this.setupProgressBar();
+                this.setupNavDots();
+                
+                // Initial check
+                setTimeout(() => this.updateState(), 100);
+            }
+
+            setupIntersectionObserver() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add("visible");
+                            // Update current slide index based on intersection
+                            const index = Array.from(this.slides).indexOf(entry.target);
+                            if (index !== -1) {
+                                this.currentSlide = index;
+                                this.updateProgress();
+                            }
+                        }
+                    });
+                }, { threshold: 0.5 });
+
+                this.slides.forEach(slide => observer.observe(slide));
+            }
+
+            setupKeyboardNav() {
+                document.addEventListener('keydown', (e) => {
+                    if (this.isScrolling) return;
+                    
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
+                        e.preventDefault();
+                        this.goToSlide(this.currentSlide + 1);
+                    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        this.goToSlide(this.currentSlide - 1);
+                    }
+                });
+            }
+
+            setupWheelNav() {
+                // Throttled wheel navigation
+                document.addEventListener('wheel', (e) => {
+                    if (this.isScrolling) return;
+                    
+                    // Only react to significant scrolls to prevent hyperscroll
+                    if (Math.abs(e.deltaY) > 40) {
+                        if (e.deltaY > 0) this.goToSlide(this.currentSlide + 1);
+                        else this.goToSlide(this.currentSlide - 1);
+                    }
+                }, { passive: false });
+            }
+
+            goToSlide(index) {
+                if (index >= 0 && index < this.slides.length) {
+                    this.isScrolling = true;
+                    this.slides[index].scrollIntoView({ behavior: 'smooth' });
+                    
+                    // Release scroll lock after animation
+                    setTimeout(() => { this.isScrolling = false; }, 800);
+                }
+            }
+
+            setupProgressBar() {
+                this.progressBar = document.getElementById('progressBar');
+            }
+            
+            setupNavDots() {
+                const container = document.getElementById('navDots');
+                container.innerHTML = '';
+                
+                this.slides.forEach((_, i) => {
+                    const dot = document.createElement('div');
+                    dot.className = 'dot';
+                    dot.addEventListener('click', () => this.goToSlide(i));
+                    container.appendChild(dot);
+                });
+                this.dots = document.querySelectorAll('.dot');
+            }
+
+            updateProgress() {
+                // Update progress bar
+                const progress = ((this.currentSlide) / (this.slides.length - 1)) * 100;
+                if(this.progressBar) this.progressBar.style.width = `${progress}%`;
+                
+                // Update dots
+                if(this.dots) {
+                    this.dots.forEach((dot, i) => {
+                        dot.classList.toggle('active', i === this.currentSlide);
+                    });
+                }
+            }
+            
+            updateState() {
+                // Fallback state update
+                const scrollPosition = window.scrollY;
+                const windowHeight = window.innerHeight;
+                this.currentSlide = Math.round(scrollPosition / windowHeight);
+                this.updateProgress();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new SlidePresentation();
+        });
+    </script>
+</body>
+</html>

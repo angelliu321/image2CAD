@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenCAD — Image to CAD Converter</title>
+    <meta name="description" content="Convert engineering plan images to CAD DXF files with automatic line and dot extraction">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Source+Sans+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="/static/style.css?v=7">
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <rect x="2" y="2" width="24" height="24" rx="6" stroke="url(#grad1)" stroke-width="2.5"/>
+                        <path d="M8 14L12 10L16 14L20 10" stroke="url(#grad1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M8 18L12 14L16 18L20 14" stroke="url(#grad2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+                        <circle cx="12" cy="10" r="2" fill="#60a5fa"/>
+                        <circle cx="20" cy="10" r="2" fill="#f97316"/>
+                        <defs>
+                            <linearGradient id="grad1" x1="0" y1="0" x2="28" y2="28">
+                                <stop offset="0%" stop-color="#60a5fa"/>
+                                <stop offset="100%" stop-color="#a78bfa"/>
+                            </linearGradient>
+                            <linearGradient id="grad2" x1="0" y1="0" x2="28" y2="28">
+                                <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.5"/>
+                                <stop offset="100%" stop-color="#f472b6" stop-opacity="0.5"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="logo-text">Gen<span class="logo-accent">CAD</span></div>
+            </div>
+            <div class="header-subtitle">Image → CAD Pipeline</div>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- 01. UPLOAD -->
+        <section class="section" id="upload-section">
+            <div class="section-header">
+                <div class="section-num">01</div>
+                <div class="section-title-wrap">
+                    <h2>Upload Plan Image</h2>
+                    <p class="section-desc">Drag & drop or click to select your engineering plan image</p>
+                </div>
+            </div>
+
+            <div class="upload-zone" id="drop-zone">
+                <div class="upload-zone-content" id="upload-content">
+                    <div class="upload-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </div>
+                    <div class="upload-text">Drop your plan image here</div>
+                    <div class="upload-subtext">Supports PNG, JPG, BMP, TIFF</div>
+                    <button class="btn btn-outline btn-sm" id="browse-btn" style="margin-top: 12px;">Browse Files</button>
+                    <input type="file" id="file-input" hidden accept=".png,.jpg,.jpeg,.bmp,.tiff,.tif">
+                </div>
+
+                <div class="upload-preview" id="upload-preview" style="display: none;">
+                    <img id="preview-img" src="" alt="Preview">
+                    <div class="preview-info">
+                        <div class="preview-name" id="preview-name">filename.png</div>
+                        <div class="preview-size" id="preview-size">1.2 MB</div>
+                        <button class="btn-icon" id="remove-btn" title="Remove image">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 02. PARAMETERS -->
+        <section class="section">
+            <div class="section-header">
+                <div class="section-num">02</div>
+                <div class="section-title-wrap">
+                    <h2>Configure Parameters</h2>
+                    <p class="section-desc">Adjust extraction settings or use defaults</p>
+                </div>
+                <button class="btn-toggle" id="toggle-params" title="Toggle parameters">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+            </div>
+
+            <div class="params-grid" id="params-grid">
+                <!-- Color Selection -->
+                <div class="param-group">
+                    <div class="param-group-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17c0 .55-.45 1-1 1H9c-.55 0-1-.45-1-1v-2.26c-1.81-1.27-3-3.36-3-5.74a7 7 0 0 1 7-7z"/></svg>
+                        Color Extraction
+                    </div>
+                    
+                    <div class="param-field">
+                        <label>Line Colors</label>
+                        <div class="color-chips" id="line-color-chips">
+                            <button class="color-chip active" data-color="green" style="--chip-color: #34d399;">green</button>
+                            <button class="color-chip" data-color="cyan" style="--chip-color: #22d3ee;">cyan</button>
+                            <button class="color-chip" data-color="red" style="--chip-color: #f87171;">red</button>
+                            <button class="color-chip" data-color="magenta" style="--chip-color: #f472b6;">magenta</button>
+                        </div>
+                        <input type="hidden" id="line-colors" value="green">
+                    </div>
+
+                    <div class="param-field">
+                        <label>Dot Colors</label>
+                        <div class="color-chips" id="dot-color-chips">
+                            <button class="color-chip active" data-color="orange" style="--chip-color: #fb923c;">orange</button>
+                            <button class="color-chip active" data-color="blue" style="--chip-color: #60a5fa;">blue</button>
+                            <button class="color-chip" data-color="red" style="--chip-color: #f87171;">red</button>
+                            <button class="color-chip" data-color="yellow" style="--chip-color: #fbbf24;">yellow</button>
+                        </div>
+                        <input type="hidden" id="dot-colors" value="orange,blue">
+                    </div>
+                </div>
+
+                <!-- Detection Tuning -->
+                <div class="param-group">
+                    <div class="param-group-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                        Detection
+                        <button class="btn-reset" id="reset-detection" title="Reset to defaults">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="param-field">
+                        <label>Snap Radius <span class="param-unit">px</span></label>
+                        <input type="range" id="snap-radius" class="range-input" min="5" max="50" value="20">
+                        <span class="range-value" id="snap-radius-val">20</span>
+                    </div>
+
+                    <div class="param-field">
+                        <label>Min Line Length <span class="param-unit">px</span></label>
+                        <input type="range" id="min-line-len" class="range-input" min="5" max="100" value="12">
+                        <span class="range-value" id="min-line-len-val">12</span>
+                    </div>
+
+                    <div class="param-field">
+                        <label>Merge Angle <span class="param-unit">°</span></label>
+                        <input type="range" id="merge-angle" class="range-input" min="0" max="30" value="5">
+                        <span class="range-value" id="merge-angle-val">5</span>
+                    </div>
+
+                    <div class="param-field">
+                        <label>Merge Distance <span class="param-unit">px</span></label>
+                        <input type="range" id="merge-dist" class="range-input" min="0" max="50" value="8">
+                        <span class="range-value" id="merge-dist-val">8</span>
+                    </div>
+
+                    <div class="param-field">
+                        <label>Line Thickness <span class="param-unit">pt</span></label>
+                        <input type="range" id="line-thickness" class="range-input" min="1" max="5" value="2" step="0.5">
+                        <span class="range-value" id="line-thickness-val">2</span>
+                    </div>
+                </div>
+
+                <!-- Scale Calibration -->
+                <div class="param-group">
+                    <div class="param-group-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        Scale Calibration
+                    </div>
+                    
+                    <div class="param-field">
+                        <label>Mode</label>
+                        <select id="scale-mode" class="select-input">
+                            <option value="none">No Scaling (Pixel Units)</option>
+                            <option value="auto">Auto-detect Scale Bar</option>
+                            <option value="manual">Manual Calibration String</option>
+                        </select>
+                    </div>
+
+                    <div class="scale-extra" id="scale-extra" style="display: none;">
+                        <div class="param-field">
+                            <label>Distance</label>
+                            <input type="number" id="scale-distance" class="text-input" value="100">
+                        </div>
+                        <div class="param-field">
+                            <label>Unit</label>
+                            <select id="scale-unit" class="select-input">
+                                <option value="ft">Feet (ft)</option>
+                                <option value="m">Meters (m)</option>
+                                <option value="in">Inches (in)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="scale-manual" id="scale-manual" style="display: none;">
+                        <div class="param-field" style="grid-column: 1 / -1;">
+                            <label>Calibration String</label>
+                            <input type="text" id="scale-string" class="text-input mono" placeholder="e.g. 100px=50ft">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ACTION -->
+        <div class="submit-area">
+            <button class="btn btn-primary btn-lg" id="submit-btn" disabled>
+                Generate CAD Files
+            </button>
+        </div>
+
+        <!-- 03. STATUS -->
+        <section class="section" id="status-section" style="display: none;">
+            <div class="section-header">
+                <div class="section-num">03</div>
+                <h2>Processing...</h2>
+            </div>
+            
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar">
+                    <div class="progress-bar-glow"></div>
+                </div>
+            </div>
+
+            <div class="status-message" id="status-message">Initializing pipeline...</div>
+
+            <div class="pipeline-steps">
+                <div class="pipeline-step" id="step-upload">
+                    <div class="pipeline-step-icon">1</div>
+                    <span>Upload</span>
+                </div>
+                <div class="pipeline-step" id="step-extract">
+                    <div class="pipeline-step-icon">2</div>
+                    <span>Extract</span>
+                </div>
+                <div class="pipeline-step" id="step-scale">
+                    <div class="pipeline-step-icon">3</div>
+                    <span>Scale</span>
+                </div>
+                <div class="pipeline-step" id="step-export">
+                    <div class="pipeline-step-icon">4</div>
+                    <span>Export</span>
+                </div>
+                <div class="pipeline-step" id="step-done">
+                    <div class="pipeline-step-icon">5</div>
+                    <span>Done</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 04. RESULTS -->
+        <section class="section" id="results-section" style="display: none;">
+            <div class="section-header">
+                <div class="section-num">04</div>
+                <div class="section-title-wrap">
+                    <h2>Results</h2>
+                    <p class="section-desc">Pipeline completed successfully. Download your files below.</p>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-primary btn-sm" id="download-all-btn">Download All</button>
+                    <button class="btn btn-outline btn-sm" id="start-over-btn">Start Over</button>
+                </div>
+            </div>
+
+            <div class="results-grid" id="results-grid">
+                <!-- Cards injected by JS -->
+            </div>
+
+            <div class="debug-preview" id="debug-preview" style="display: none;">
+                <h3 style="margin: 24px 0 12px; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">DXF Preview</h3>
+                <div class="debug-img-container">
+                    <img id="debug-img" src="" alt="Debug Preview">
+                </div>
+            </div>
+        </section>
+
+        <!-- ERROR -->
+        <section class="section" id="error-section" style="display: none;">
+            <div class="section-header">
+                <div class="section-num" style="background: var(--error-soft); color: var(--error);">!</div>
+                <h2>Error</h2>
+            </div>
+            <div id="error-message" style="color: var(--error); font-weight: 500; margin-bottom: 8px;"></div>
+            <pre id="error-details" style="font-family: var(--font-mono); font-size: 0.75rem; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; overflow-x: auto; color: var(--text-muted);"></pre>
+            <button class="btn btn-primary" id="retry-btn" style="margin-top: 16px;">Try Again</button>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>GenCAD Image-to-CAD Extraction System &copy; 2026</p>
+    </footer>
+
+    <script src="/static/app.js?v=7"></script>
+</body>
+</html>

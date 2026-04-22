@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenCAD: 2D to 3D Digitization Pipeline</title>
+    <!-- Reveal.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/theme/black.min.css">
+    <style>
+        .reveal h1, .reveal h2, .reveal h3 {
+            text-transform: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #4da3ff;
+        }
+        .reveal p, .reveal li {
+            text-align: left;
+            font-size: 32px;
+            line-height: 1.4;
+        }
+        .reveal .algo-box {
+            background-color: #1a1a1a;
+            border-left: 5px solid #4da3ff;
+            padding: 15px 20px;
+            margin-top: 20px;
+            border-radius: 4px;
+            font-size: 28px;
+        }
+        .algo-title {
+            color: #ff9f43;
+            font-weight: bold;
+        }
+        .highlight {
+            color: #54a0ff;
+            font-weight: bold;
+        }
+        .layout-two-col {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .layout-two-col > div {
+            width: 48%;
+        }
+    </style>
+</head>
+<body>
+    <div class="reveal">
+        <div class="slides">
+            
+            <!-- Slide 1: Title -->
+            <section>
+                <h2>GenCAD Pipeline</h2>
+                <h3>Intelligent 2D Plan to 3D Pipe Network Digitization</h3>
+                <p style="text-align: center; margin-top: 50px;">Automated extraction of geometry, topology, and elevation</p>
+                <p style="text-align: center; font-size: 24px; color: #888;">AECOM Data Science</p>
+            </section>
+
+            <!-- Slide 2: Pipeline Overview -->
+            <section>
+                <h2>Pipeline Overview</h2>
+                <div class="layout-two-col">
+                    <div>
+                        <p><span class="highlight">Inputs:</span></p>
+                        <ul>
+                            <li>2D Engineering Plan (PNG/JPG)</li>
+                            <li>Terrain Model (DXF TIN/Splines)</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p><span class="highlight">Outputs:</span></p>
+                        <ul>
+                            <li>3D Network Model (DXF)</li>
+                            <li>Connectivity Matrix (CSV)</li>
+                            <li>3D Analytical Renderings</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="algo-box">
+                    <span class="algo-title">Architecture:</span> 
+                    A 5-phase sequential processing engine combining Computer Vision, Computational Geometry, and Geospatial Analysis.
+                </div>
+            </section>
+
+            <!-- Slide 3: Phase 1 -->
+            <section>
+                <h2>Phase 1: Feature Isolation</h2>
+                <p>Isolating target infrastructure from noisy engineering drawings.</p>
+                <ul>
+                    <li>Color-space transformation for robust filtering</li>
+                    <li>Removing annotations, grids, and background noise</li>
+                    <li>Reducing thick drawn pipes to geometric centerlines</li>
+                </ul>
+                <div class="algo-box">
+                    <span class="algo-title">Core Algorithms:</span>
+                    <ul>
+                        <li><strong>HSV Color Masking:</strong> Dynamic thresholding in Hue-Saturation-Value space.</li>
+                        <li><strong>Zhang-Suen Thinning:</strong> Morphological skeletonization to reduce shapes to 1-pixel width.</li>
+                        <li><strong>Connected Component Analysis:</strong> Area-based noise filtering.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 4: Phase 2 -->
+            <section>
+                <h2>Phase 2: Vectorization</h2>
+                <p>Translating raster pixels into mathematical primitives (Lines & Nodes).</p>
+                <ul>
+                    <li>Detecting linear segments representing pipes</li>
+                    <li>Merging fragmented line segments into continuous pipes</li>
+                    <li>Detecting circular nodes (manholes, junctions)</li>
+                </ul>
+                <div class="algo-box">
+                    <span class="algo-title">Core Algorithms:</span>
+                    <ul>
+                        <li><strong>Probabilistic Hough Transform:</strong> Extracts linear equations from skeleton pixels.</li>
+                        <li><strong>Collinear Grouping:</strong> Angle & Distance clustering to merge fragmented lines.</li>
+                        <li><strong>Minimum Enclosing Circle:</strong> Contour detection and radius approximation for nodes.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 5: Phase 3 -->
+            <section>
+                <h2>Phase 3: Topological Network</h2>
+                <p>Building the logical graph connecting pipes to nodes.</p>
+                <ul>
+                    <li>Snapping pipe endpoints to the nearest node centers</li>
+                    <li>Defining flow direction (From Node &rarr; To Node)</li>
+                    <li>Pruning orphan elements (unconnected dots)</li>
+                </ul>
+                <div class="algo-box">
+                    <span class="algo-title">Core Algorithms:</span>
+                    <ul>
+                        <li><strong>K-D Tree / Radius Nearest Neighbors:</strong> Spatial indexing for O(log N) proximity search (Snap Radius).</li>
+                        <li><strong>Graph Traversal:</strong> Adjacency list construction for connectivity CSV mapping.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 6: Phase 4 -->
+            <section>
+                <h2>Phase 4: 3D Terrain Integration</h2>
+                <p>Elevating the 2D network into a full 3D spatial model.</p>
+                <ul>
+                    <li>Parsing civil engineering terrain files (3DFACE, POLYLINE meshes, SPLINES)</li>
+                    <li>Projecting 2D node coordinates (X, Y) onto the 3D surface to find (Z)</li>
+                </ul>
+                <div class="algo-box">
+                    <span class="algo-title">Core Algorithms:</span>
+                    <ul>
+                        <li><strong>Delaunay Triangulation:</strong> Constructs a TIN (Triangulated Irregular Network) from scattered terrain vertices.</li>
+                        <li><strong>Linear Barycentric Interpolation:</strong> Computes the exact Z-elevation of a query point within its bounding triangle.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 7: Phase 5 -->
+            <section>
+                <h2>Phase 5: Output & 3D Analytics</h2>
+                <p>Generating final deliverables and visual diagnostics.</p>
+                <ul>
+                    <li>Writing 3D DXF with proper Layers, Z-coordinates, and Labels</li>
+                    <li>Computing pipe slopes (%) based on 3D geometry</li>
+                    <li>Rendering publication-quality 3D views (Top, Side, Perspective)</li>
+                </ul>
+                <div class="algo-box">
+                    <span class="algo-title">Core Algorithms:</span>
+                    <ul>
+                        <li><strong>Euclidean Distance & Gradient Calculation:</strong> <code>Slope = &Delta;Z / &radic;(&Delta;X&sup2; + &Delta;Y&sup2;)</code></li>
+                        <li><strong>Gradient Color Mapping:</strong> Matplotlib colormap normalization for visual slope analysis (Green=Flat, Red=Steep).</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Slide 8: Summary -->
+            <section>
+                <h2>GenCAD Value Proposition</h2>
+                <ul>
+                    <li><span class="highlight">Speed:</span> Reduces manual tracing time from hours to seconds.</li>
+                    <li><span class="highlight">Accuracy:</span> Mathematical snapping and exact TIN interpolation prevent human error.</li>
+                    <li><span class="highlight">Rich Data:</span> Instantly generates hydraulic-ready CSVs and 3D CAD files.</li>
+                </ul>
+                <p style="text-align: center; margin-top: 40px; color: #54a0ff; font-weight: bold;">Ready for Hydraulic Simulation & BIM Integration</p>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- Reveal.js Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.js"></script>
+    <script>
+        Reveal.initialize({
+            controls: true,
+            progress: true,
+            center: true,
+            hash: true,
+            transition: 'slide'
+        });
+    </script>
+</body>
+</html>
